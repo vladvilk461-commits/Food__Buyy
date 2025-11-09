@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Оформлення замовлення — FoodBuy</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .checkout-container {
+      max-width: 420px;
+      margin: 60px auto;
+      background: var(--card);
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .payment-options { display:flex; flex-direction:column; gap:8px; }
+    .bank-info {
+      display:none;
+      background: rgba(255,255,255,0.02);
+      border-radius:10px;
+      padding:10px;
+      color:var(--muted);
+      font-size:14px;
+      gap:8px;
+    }
+    .bank-info .bank-title { font-weight:700; color:var(--accent); margin-bottom:6px; }
+    .card-input { display:none; margin-top:6px; }
+    .sum-row { font-weight:700; margin-top:6px; }
+    .thankyou { text-align:center; color:var(--accent); font-weight:700; display:none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="checkout-container">
+      <h2>Оформлення замовлення</h2>
+
+      <div>
+        <label for="room">Введіть номер кімнати:</label>
+        <input type="text" id="room" placeholder="Наприклад: 305">
+      </div>
+
+      <div>
+        <label>Сума замовлення:</label>
+        <div class="sum-row" id="sum">0.00 €</div>
+      </div>
+
+      <div>
+        <label>Оберіть спосіб оплати:</label>
+        <div class="payment-options">
+          <label><input type="radio" name="payment" value="tatra"> Татра</label>
+          <label><input type="radio" name="payment" value="pumb"> ПУМБ</label>
+          <label><input type="radio" name="payment" value="cash"> Готівка</label>
+        </div>
+      </div>
+
+      <div class="bank-info" id="bank-info">
+        <div class="bank-title" id="bank-title">Банк</div>
+        <div id="bank-text">Тут буде інструкція для банку.</div>
+        <div style="margin-top:8px">Сума до оплати: <strong id="bank-sum">0.00 €</strong></div>
+      </div>
+
+      <div class="card-input" id="card-block">
+        <label for="card">Номер картки (групи по 4):</label>
+        <input type="text" id="card" maxlength="19" placeholder="1234 1234 1234 1234" autocomplete="cc-number" inputmode="numeric">
+        <div id="card-hint" style="color:var(--muted);font-size:13px;margin-top:6px">Тестовий номер для перевірки: 4242 4242 4242 4242</div>
+      </div>
+
+      <button class="btn" id="pay-btn">Я оплатив</button>
+      <div class="thankyou" id="thankyou">Дякуємо за замовлення! 🧡</div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const sumParam = params.get('sum') || '0.00';
+    const sumDisplay = (s)=> (Number(s).toFixed(2) + ' €');
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('sum').innerText = sumDisplay(sumParam);
+      document.getElementById('bank-sum').innerText = sumDisplay(sumParam);
+    });
+
+    const paymentRadios = document.querySelectorAll('input[name="payment"]');
+    const bankInfo = document.getElementById('bank-info');
+    const bankTitle = document.getElementById('bank-title');
+    const bankText = document.getElementById('bank-text');
+    const bankSum = document.getElementById('bank-sum');
+    const cardBlock = document.getElementById('card-block');
+
+    const BANK_INSTRUCTIONS = {
+      tatra: {
+        title: 'Оплата — Татра',
+        text: 'Будь ласка, здійсніть платіж через мобільний банкінг Татра або інтернет-банкінг. Вкажіть у призначенні: номер замовлення та кімнату. Після оплати натисніть «Я оплатив».'
+      },
+      pumb: {
+        title: 'Оплата — ПУМБ',
+        text: 'Виконайте переказ через ПУМБ (інтернет-банкінг або додаток). У призначенні платежу вкажіть номер кімнати. Після успішної оплати натисніть «Я оплатив».'
+      },
+      cash: {
+        title: 'Оплата готівкою',
+        text: 'Оплатіть при доставці/самовивозі готівкою кур'єру або на касі.'
+      }
+    };
+
+    paymentRadios.forEach(r => r.addEventListener('change', () => {
+      const val = document.querySelector('input[name="payment"]:checked')?.value;
+      if (!val) { bankInfo.style.display = 'none'; cardBlock.style.display = 'none'; return; }
+
+      if (val === 'cash') {
+        bankInfo.style.display = 'block';
+        bankTitle.innerText = BANK_INSTRUCTIONS.cash.title;
+        bankText.innerText = BANK_INSTRUCTIONS.cash.text;
+        bankSum.innerText = sumDisplay(sumParam);
+        cardBlock.style.display = 'none';
+      } else {
+        bankInfo.style.display = 'block';
+        bankTitle.innerText = BANK_INSTRUCTIONS[val].title || 'Оплата банківською картою';
+        bankText.innerText = BANK_INSTRUCTIONS[val].text || '';
+        bankSum.innerText = sumDisplay(sumParam);
+        cardBlock.style.display = 'block';
+      }
+    }));
+
+    const cardInput = document.getElementById('card');
+    cardInput && cardInput.addEventListener('input', (e) => {
+      let v = e.target.value.replace(/\D/g,'').slice(0,19);
+      const parts = [];
+      for (let i=0;i<v.length;i+=4) parts.push(v.substr(i,4));
+      e.target.value = parts.join(' ');
+    });
+
+    function luhnCheck(num){
+      const s = num.replace(/\s+/g,'');
+      if (!/^\d+$/.test(s) || s.length < 12) return false;
+      let sum = 0, alt = false;
+      for (let i = s.length - 1; i >= 0; i--) {
+        let n = parseInt(s.charAt(i), 10);
+        if (alt) { n *= 2; if (n > 9) n -= 9; }
+        sum += n;
+        alt = !alt;
+      }
+      return (sum % 10) === 0;
+    }
+
+    document.getElementById('pay-btn').addEventListener('click', () => {
+      const room = document.getElementById('room').value.trim();
+      const payment = document.querySelector('input[name="payment"]:checked');
+      const cardVal = document.getElementById('card').value.trim();
+
+      if (!room) { alert('Введіть номер кімнати'); return; }
+      if (!payment) { alert('Оберіть спосіб оплати'); return; }
+
+      if (payment.value !== 'cash') {
+        if (!luhnCheck(cardVal)) { alert('Некоректний номер картки (перевірте формат)'); return; }
+      }
+
+      if (payment.value === 'cash') {
+        document.getElementById('thankyou').innerText = 'Дякуємо! Ви вибрали оплату готівкою. Сума: ' + sumDisplay(sumParam);
+      } else {
+        const digits = cardVal.replace(/\D/g,'');
+        const masked = digits.length >= 4 ? '**** **** **** ' + digits.slice(-4) : '****';
+        document.getElementById('thankyou').innerText = 'Дякуємо! Оплачено карткою ' + masked + '. Сума: ' + sumDisplay(sumParam);
+      }
+      document.getElementById('pay-btn').style.display = 'none';
+      document.getElementById('thankyou').style.display = 'block';
+    });
+  </script>
+</body>
+</html>

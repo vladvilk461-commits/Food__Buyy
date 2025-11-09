@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>FoodBuy — магазин</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="logo">
+        <div class="logo-mark">FB</div>
+        <div class="logo-text">FoodBuy</div>
+      </div>
+      <div class="cart-btn" id="open-cart">Кошик <span id="cart-count">0</span></div>
+    </header>
+    <main>
+      <section class="hero">
+        <h1>FoodBuy — смакує найкраще 😋</h1>
+        <p class="lead">Швидко. Смачно. Зручно.</p>
+      </section>
+      <section class="catalog" id="catalog"></section>
+    </main>
+    <div class="cart-sheet" id="cart-sheet" aria-hidden="true">
+      <div class="cart-header"><h3>Кошик</h3><button id="close-cart">✕</button></div>
+      <div id="cart-items" class="cart-items"></div>
+      <div class="cart-footer">
+        <div>Сума: <strong id="cart-sum">0.00 €</strong></div>
+        <button id="checkout" onclick="window.location.href='checkout.html?sum=' + document.getElementById('cart-sum').innerText.replace(' €','')">Оформити замовлення</button>
+      </div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
